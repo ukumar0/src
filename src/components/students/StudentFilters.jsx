@@ -1,5 +1,5 @@
 import React from "react";
-import { Search, X } from "lucide-react";
+import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import Badge from "../common/Badge";
 
 const StudentFilters = ({
@@ -84,7 +84,7 @@ const StudentFilters = ({
             onClick={clearAllFilters}
             className="w-full px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors flex items-center justify-center space-x-2"
           >
-            <X size={16} />
+            <XMarkIcon className="w-5 h-5" />
             <span>Clear Filters</span>
           </button>
         </div>
@@ -101,7 +101,7 @@ const StudentFilters = ({
                 onClick={() => clearIndividualFilter("class")}
                 className="ml-2 text-blue-600 hover:text-blue-800"
               >
-                <X size={12} />
+                <XMarkIcon className="w-4 h-4" />
               </button>
             </Badge>
           )}
@@ -112,7 +112,7 @@ const StudentFilters = ({
                 onClick={() => clearIndividualFilter("section")}
                 className="ml-2 text-green-600 hover:text-green-800"
               >
-                <X size={12} />
+                <XMarkIcon className="w-4 h-4" />
               </button>
             </Badge>
           )}
@@ -123,7 +123,7 @@ const StudentFilters = ({
                 onClick={() => clearIndividualFilter("year")}
                 className="ml-2 text-purple-600 hover:text-purple-800"
               >
-                <X size={12} />
+                <XMarkIcon className="w-4 h-4" />
               </button>
             </Badge>
           )}
@@ -132,7 +132,7 @@ const StudentFilters = ({
 
       {/* Search Bar */}
       <div className="relative">
-        <Search className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+        <MagnifyingGlassIcon className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
         <input
           type="text"
           placeholder="Search students by name, roll number, enrollment number, class, section, email, or phone..."

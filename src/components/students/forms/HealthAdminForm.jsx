@@ -1,6 +1,6 @@
 // src/components/students/forms/HealthAdminForm.jsx
 import React from "react";
-import { Heart } from "lucide-react";
+import { HeartIcon } from "@heroicons/react/24/outline";
 import { FORM_STYLES, STATUS_OPTIONS } from "../../../utils/constants";
 
 const HealthAdminForm = ({ formData, handleInputChange }) => {
@@ -9,7 +9,7 @@ const HealthAdminForm = ({ formData, handleInputChange }) => {
   return (
     <div className="bg-gradient-to-r from-red-50 to-pink-50 rounded-xl p-6">
       <div className="flex items-center mb-6">
-        <Heart className="w-5 h-5 text-red-600 mr-2" />
+        <HeartIcon className="w-5 h-5 text-red-600 mr-2" />
         <h2 className="text-xl font-semibold text-gray-900">
           Health & Administrative Information
         </h2>

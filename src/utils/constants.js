@@ -97,8 +97,40 @@ export const INITIAL_FORM_DATA = {
   remarks: "",
 };
 
+export const API_BASE_URL = "http://localhost:5000";
+
 export const API_ENDPOINTS = {
-  GET_ALL_STUDENTS: "http://localhost:5000/api/student/getallstudents",
+  GET_ALL_STUDENTS: "/api/student/getallstudents",
   UPDATE_STUDENT: (enrollmentNo) =>
-    `http://localhost:5000/api/student/update-student/${enrollmentNo}`,
+    `/api/student/update-student/${enrollmentNo}`,
+  // Auth endpoints
+  LOGIN: "/api/auth/login",
+  // Student endpoints
+  STUDENT_PROFILE: "/api/student/profile",
+  STUDENT_CHANGE_PASSWORD: "/api/student/change-password",
+  STUDENT_BULK_UPLOAD: "/api/student/bulk-upload",
+  // Teacher endpoints
+  TEACHER_PROFILE: "/api/teachers/profile",
+  TEACHER_CHANGE_PASSWORD: "/api/teachers/change-password",
+  TEACHER_RESIGNATION_STATUS: (enrollmentNo) => `/api/teachers/${enrollmentNo}/resignation-status`,
+  // Admin endpoints
+  ADMIN_PROFILE: "/api/admin/profile",
+  ADMIN_DASHBOARD: "/api/admin/dashboard",
+  // Fee endpoints
+  FEES: "/api/fees",
+  PAYMENTS: "/api/payments",
+  // Class endpoints
+  CLASSES: "/api/classes",
+  // Subject endpoints
+  SUBJECTS: "/api/subjects",
+  // Exam endpoints
+  EXAMS: "/api/exams",
+  EXAM_RESULTS: (examId) => `/api/exams/${examId}/results`,
+  STUDENT_EXAM_RESULTS: (studentId) => `/api/exams/student/${studentId}/results`,
+  // Promotion endpoints
+  PROMOTION_ELIGIBILITY: (studentId) => `/api/promotions/eligibility/${studentId}`,
+  PROMOTE_STUDENT: (studentId) => `/api/promotions/promote/${studentId}`,
+  BULK_PROMOTE: "/api/promotions/bulk-promote",
+  PROMOTION_HISTORY: (studentId) => `/api/promotions/history/${studentId}`,
+  ELIGIBLE_STUDENTS: "/api/promotions/eligible-students",
 };

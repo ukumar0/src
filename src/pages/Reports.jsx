@@ -1,298 +1,584 @@
-import React, { useState } from 'react';
-import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ArcElement, PointElement, LineElement } from 'chart.js';
-import { Bar, Doughnut, Line } from 'react-chartjs-2';
-import { DocumentArrowDownIcon, FunnelIcon, CalendarIcon, ChartBarIcon } from '@heroicons/react/24/outline';
-
-ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ArcElement, PointElement, LineElement);
+import React, { useState, useEffect } from 'react';
+import { 
+  ChartBarIcon, 
+  DocumentTextIcon, 
+  AcademicCapIcon, 
+  UserGroupIcon,
+  CalendarIcon,
+  ArrowDownTrayIcon
+} from '@heroicons/react/24/outline';
+import { studentService } from '../services/studentService';
+import { teacherService } from '../services/teacherService';
+import { classService } from '../services/classService';
+import { examService } from '../services/examService';
+import { attendanceService } from '../services/attendanceService';
 
 const Reports = () => {
-  const [selectedReport, setSelectedReport] = useState('academic');
-  const [dateRange, setDateRange] = useState('month');
+  const [selectedReport, setSelectedReport] = useState('');
+  const [reportData, setReportData] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [filters, setFilters] = useState({
+    class: '',
+    month: new Date().getMonth() + 1,
+    year: new Date().getFullYear(),
+    startDate: '',
+    endDate: ''
+  });
 
-  const academicData = {
-    labels: ['Grade 9', 'Grade 10', 'Grade 11', 'Grade 12'],
-    datasets: [
-      {
-        label: 'Average Score',
-        data: [78, 82, 85, 88],
-        backgroundColor: 'rgba(59, 130, 246, 0.8)',
-        borderColor: 'rgba(59, 130, 246, 1)',
-        borderWidth: 1,
+  const [classes, setClasses] = useState([]);
+  const [students, setStudents] = useState([]);
+  const [teachers, setTeachers] = useState([]);
+
+  useEffect(() => {
+    fetchInitialData();
+  }, []);
+
+  const fetchInitialData = async () => {
+    try {
+      setLoading(true);
+      const [classesData, studentsData, teachersData] = await Promise.all([
+        classService.getAllClasses(),
+        studentService.getAllStudents(),
+        teacherService.getAllTeachers()
+      ]);
+
+      setClasses(classesData.classes || []);
+      setStudents(studentsData.students || []);
+      setTeachers(teachersData.teachers || []);
+    } catch (error) {
+      console.error('Error fetching initial data:', error);
+      setError('Failed to load initial data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const generateReport = async () => {
+    if (!selectedReport) {
+      setError('Please select a report type');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError('');
+      let data = null;
+
+      switch (selectedReport) {
+        case 'student-list':
+          data = await generateStudentListReport();
+          break;
+        case 'teacher-list':
+          data = await generateTeacherListReport();
+          break;
+        case 'class-summary':
+          data = await generateClassSummaryReport();
+          break;
+        case 'attendance-summary':
+          data = await generateAttendanceSummaryReport();
+          break;
+        case 'exam-results':
+          data = await generateExamResultsReport();
+          break;
+        default:
+          setError('Invalid report type');
+          return;
       }
-    ]
+
+      setReportData(data);
+    } catch (error) {
+      console.error('Error generating report:', error);
+      setError('Failed to generate report');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const attendanceData = {
-    labels: ['Present', 'Absent', 'Late'],
-    datasets: [
-      {
-        data: [85, 10, 5],
-        backgroundColor: ['#10b981', '#ef4444', '#f59e0b'],
-        borderWidth: 2,
+  const generateStudentListReport = async () => {
+    let filteredStudents = [...students];
+    
+    if (filters.class) {
+      const selectedClass = classes.find(c => c._id === filters.class);
+      if (selectedClass) {
+        filteredStudents = students.filter(s => 
+          s.className === selectedClass.name && s.section === selectedClass.section
+        );
       }
-    ]
-  };
+    }
 
-  const feeData = {
-    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
-    datasets: [
-      {
-        label: 'Fee Collection',
-        data: [45000, 47000, 43000, 48000, 46000, 49000],
-        borderColor: 'rgb(34, 197, 94)',
-        backgroundColor: 'rgba(34, 197, 94, 0.1)',
-        tension: 0.4,
+    return {
+      title: 'Student List Report',
+      type: 'student-list',
+      data: filteredStudents,
+      summary: {
+        total: filteredStudents.length,
+        byClass: filteredStudents.reduce((acc, student) => {
+          const key = `${student.className}-${student.section}`;
+          acc[key] = (acc[key] || 0) + 1;
+          return acc;
+        }, {}),
+        byGender: filteredStudents.reduce((acc, student) => {
+          acc[student.gender] = (acc[student.gender] || 0) + 1;
+          return acc;
+        }, {})
       }
-    ]
+    };
   };
 
-  const chartOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        position: 'top',
-      },
-    },
+  const generateTeacherListReport = async () => {
+    return {
+      title: 'Teacher List Report',
+      type: 'teacher-list',
+      data: teachers,
+      summary: {
+        total: teachers.length,
+        byDepartment: teachers.reduce((acc, teacher) => {
+          acc[teacher.department] = (acc[teacher.department] || 0) + 1;
+          return acc;
+        }, {}),
+        byStatus: teachers.reduce((acc, teacher) => {
+          acc[teacher.status] = (acc[teacher.status] || 0) + 1;
+          return acc;
+        }, {})
+      }
+    };
   };
 
-  const reportTypes = [
-    { id: 'academic', name: 'Academic Performance', icon: '📚' },
-    { id: 'attendance', name: 'Attendance Report', icon: '👥' },
-    { id: 'financial', name: 'Financial Report', icon: '💰' },
-    { id: 'student', name: 'Student Report', icon: '🎓' },
-    { id: 'teacher', name: 'Teacher Report', icon: '👨‍🏫' },
-    { id: 'fee', name: 'Fee Collection', icon: '💳' }
-  ];
+  const generateClassSummaryReport = async () => {
+    const classSummary = classes.map(cls => {
+      const classStudents = students.filter(s => 
+        s.className === cls.name && s.section === cls.section
+      );
+      
+      return {
+        className: cls.name,
+        section: cls.section,
+        totalStudents: classStudents.length,
+        maleStudents: classStudents.filter(s => s.gender === 'Male').length,
+        femaleStudents: classStudents.filter(s => s.gender === 'Female').length,
+        classTeacher: cls.classTeacher || 'Not Assigned'
+      };
+    });
 
-  const generateReport = () => {
-    // Mock report generation
-    console.log(`Generating ${selectedReport} report for ${dateRange}`);
-    alert(`${selectedReport.charAt(0).toUpperCase() + selectedReport.slice(1)} report generated successfully!`);
+    return {
+      title: 'Class Summary Report',
+      type: 'class-summary',
+      data: classSummary,
+      summary: {
+        totalClasses: classes.length,
+        totalStudents: students.length,
+        averageClassSize: students.length / classes.length
+      }
+    };
   };
+
+  const generateAttendanceSummaryReport = async () => {
+    if (!filters.class) {
+      throw new Error('Class selection is required for attendance report');
+    }
+
+    try {
+      const attendanceData = await attendanceService.getMonthlyReport(
+        filters.class,
+        filters.month,
+        filters.year
+      );
+
+      return {
+        title: 'Monthly Attendance Report',
+        type: 'attendance-summary',
+        data: attendanceData.studentAttendance || [],
+        summary: {
+          totalStudents: attendanceData.totalStudents || 0,
+          month: filters.month,
+          year: filters.year,
+          averageAttendance: attendanceData.studentAttendance?.reduce((acc, student) => 
+            acc + student.statistics.attendancePercentage, 0
+          ) / (attendanceData.studentAttendance?.length || 1) || 0
+        }
+      };
+    } catch (error) {
+      throw new Error('Failed to fetch attendance data');
+    }
+  };
+
+  const generateExamResultsReport = async () => {
+    try {
+      const examsData = await examService.getAllExams();
+      const exams = examsData.exams || [];
+
+      if (filters.class) {
+        const selectedClass = classes.find(c => c._id === filters.class);
+        if (selectedClass) {
+          const classExams = exams.filter(exam => 
+            exam.class === selectedClass.name
+          );
+          return {
+            title: 'Exam Results Report',
+            type: 'exam-results',
+            data: classExams,
+            summary: {
+              totalExams: classExams.length,
+              class: selectedClass.name,
+              section: selectedClass.section
+            }
+          };
+        }
+      }
+
+      return {
+        title: 'Exam Results Report',
+        type: 'exam-results',
+        data: exams,
+        summary: {
+          totalExams: exams.length,
+          byClass: exams.reduce((acc, exam) => {
+            acc[exam.class] = (acc[exam.class] || 0) + 1;
+            return acc;
+          }, {})
+        }
+      };
+    } catch (error) {
+      throw new Error('Failed to fetch exam data');
+    }
+  };
+
+  const exportReport = () => {
+    if (!reportData) return;
+
+    let csvContent = '';
+    let filename = '';
+
+    switch (reportData.type) {
+      case 'student-list':
+        filename = `student-list-${new Date().toISOString().split('T')[0]}.csv`;
+        csvContent = generateStudentCSV(reportData.data);
+        break;
+      case 'teacher-list':
+        filename = `teacher-list-${new Date().toISOString().split('T')[0]}.csv`;
+        csvContent = generateTeacherCSV(reportData.data);
+        break;
+      case 'class-summary':
+        filename = `class-summary-${new Date().toISOString().split('T')[0]}.csv`;
+        csvContent = generateClassSummaryCSV(reportData.data);
+        break;
+      case 'attendance-summary':
+        filename = `attendance-summary-${filters.month}-${filters.year}.csv`;
+        csvContent = generateAttendanceCSV(reportData.data);
+        break;
+      case 'exam-results':
+        filename = `exam-results-${new Date().toISOString().split('T')[0]}.csv`;
+        csvContent = generateExamResultsCSV(reportData.data);
+        break;
+      default:
+        return;
+    }
+
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+  };
+
+  const generateStudentCSV = (students) => {
+    const headers = ['Name', 'Scholar Number', 'Class', 'Section', 'Gender', 'Roll No', 'Email', 'Phone'];
+    const rows = students.map(s => [
+      `${s.firstName} ${s.lastName}`,
+      s.scholarNumber,
+      s.className,
+      s.section,
+      s.gender,
+      s.rollNo,
+      s.emailAddress,
+      s.phoneNumber
+    ]);
+    return [headers, ...rows].map(row => row.join(',')).join('\n');
+  };
+
+  const generateTeacherCSV = (teachers) => {
+    const headers = ['Name', 'Enrollment No', 'Department', 'Designation', 'Email', 'Contact', 'Status'];
+    const rows = teachers.map(t => [
+      t.name,
+      t.enrollmentNo,
+      t.department,
+      t.designation,
+      t.email,
+      t.contact,
+      t.status
+    ]);
+    return [headers, ...rows].map(row => row.join(',')).join('\n');
+  };
+
+  const generateClassSummaryCSV = (classes) => {
+    const headers = ['Class', 'Section', 'Total Students', 'Male', 'Female', 'Class Teacher'];
+    const rows = classes.map(c => [
+      c.className,
+      c.section,
+      c.totalStudents,
+      c.maleStudents,
+      c.femaleStudents,
+      c.classTeacher
+    ]);
+    return [headers, ...rows].map(row => row.join(',')).join('\n');
+  };
+
+  const generateAttendanceCSV = (attendance) => {
+    const headers = ['Student Name', 'Roll No', 'Total Days', 'Present', 'Absent', 'Late', 'Half Day', 'Percentage'];
+    const rows = attendance.map(a => [
+      a.student.name,
+      a.student.rollNo,
+      a.statistics.totalDays,
+      a.statistics.presentDays,
+      a.statistics.absentDays,
+      a.statistics.lateDays,
+      a.statistics.halfDays,
+      `${a.statistics.attendancePercentage}%`
+    ]);
+    return [headers, ...rows].map(row => row.join(',')).join('\n');
+  };
+
+  const generateExamResultsCSV = (exams) => {
+    const headers = ['Title', 'Subject', 'Class', 'Exam Date', 'Duration', 'Total Marks'];
+    const rows = exams.map(e => [
+      e.title,
+      e.subject,
+      e.class,
+      new Date(e.examDate).toLocaleDateString(),
+      e.duration,
+      e.totalMarks
+    ]);
+    return [headers, ...rows].map(row => row.join(',')).join('\n');
+  };
+
+  const formatSummaryValue = (key, value) => {
+    if (typeof value === 'number' && key.toLowerCase().includes('percentage')) {
+      return `${value.toFixed(1)}%`;
+    }
+    if (value === null || value === undefined) return '';
+    if (typeof value === 'object') return JSON.stringify(value);
+    return String(value);
+  };
+
+  if (loading && !reportData) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <div className="text-lg">Loading reports...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold text-gray-900">Reports & Analytics</h1>
-        <button
-          onClick={generateReport}
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 hover:bg-blue-700 transition-colors"
-        >
-          <DocumentArrowDownIcon className="h-5 w-5" />
-          <span>Generate Report</span>
-        </button>
+        <div className="text-sm text-gray-600">
+          Generate comprehensive reports for school management
+        </div>
       </div>
 
-      {/* Report Type Selector */}
+      {/* Report Selection */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
-          <div className="flex items-center space-x-4">
-            <ChartBarIcon className="h-5 w-5 text-gray-400" />
-            <select
-              value={selectedReport}
-              onChange={(e) => setSelectedReport(e.target.value)}
-              className="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+        <h2 className="text-lg font-medium text-gray-900 mb-4">Select Report Type</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[
+            { id: 'student-list', title: 'Student List', icon: UserGroupIcon, description: 'Complete student roster with details' },
+            { id: 'teacher-list', title: 'Teacher List', icon: AcademicCapIcon, description: 'Staff directory and information' },
+            { id: 'class-summary', title: 'Class Summary', icon: DocumentTextIcon, description: 'Class-wise student distribution' },
+            { id: 'attendance-summary', title: 'Attendance Summary', icon: CalendarIcon, description: 'Monthly attendance statistics' },
+            { id: 'exam-results', title: 'Exam Results', icon: ChartBarIcon, description: 'Examination performance data' }
+          ].map((report) => (
+            <button
+              key={report.id}
+              onClick={() => setSelectedReport(report.id)}
+              className={`p-4 border rounded-lg text-left transition-colors ${
+                selectedReport === report.id
+                  ? 'border-blue-500 bg-blue-50'
+                  : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+              }`}
             >
-              {reportTypes.map(type => (
-                <option key={type.id} value={type.id}>
-                  {type.name}
-                </option>
-              ))}
-            </select>
+              <report.icon className="h-8 w-8 text-blue-600 mb-2" />
+              <h3 className="font-medium text-gray-900 mb-1">{report.title}</h3>
+              <p className="text-sm text-gray-600">{report.description}</p>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Filters */}
+      {selectedReport && (
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <h3 className="text-lg font-medium text-gray-900 mb-4">Report Filters</h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {selectedReport === 'attendance-summary' && (
+              <>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Class</label>
+                  <select
+                    value={filters.class}
+                    onChange={(e) => setFilters(prev => ({ ...prev, class: e.target.value }))}
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  >
+                    <option value="">Select Class</option>
+                    {classes.map(cls => (
+                      <option key={cls._id} value={cls._id}>
+                        {cls.name} - Section {cls.section}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Month</label>
+                  <select
+                    value={filters.month}
+                    onChange={(e) => setFilters(prev => ({ ...prev, month: parseInt(e.target.value) }))}
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  >
+                    {Array.from({ length: 12 }, (_, i) => i + 1).map(month => (
+                      <option key={month} value={month}>
+                        {new Date(2024, month - 1).toLocaleDateString('en-US', { month: 'long' })}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Year</label>
+                  <input
+                    type="number"
+                    value={filters.year}
+                    onChange={(e) => setFilters(prev => ({ ...prev, year: parseInt(e.target.value) }))}
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    min="2020"
+                    max="2030"
+                  />
+                </div>
+              </>
+            )}
+            
+            {(selectedReport === 'student-list' || selectedReport === 'exam-results') && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Class</label>
+                <select
+                  value={filters.class}
+                  onChange={(e) => setFilters(prev => ({ ...prev, class: e.target.value }))}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+                  <option value="">All Classes</option>
+                  {classes.map(cls => (
+                    <option key={cls._id} value={cls._id}>
+                      {cls.name} - Section {cls.section}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
-          <div className="flex items-center space-x-4">
-            <div className="flex items-center space-x-2">
-              <CalendarIcon className="h-5 w-5 text-gray-400" />
-              <select
-                value={dateRange}
-                onChange={(e) => setDateRange(e.target.value)}
-                className="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          
+          <div className="mt-4">
+            <button
+              onClick={generateReport}
+              disabled={loading}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+            >
+              {loading ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                  <span>Generating...</span>
+                </>
+              ) : (
+                <>
+                  <ChartBarIcon className="h-4 w-4" />
+                  <span>Generate Report</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Error Display */}
+      {error && (
+        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700">
+          {error}
+        </div>
+      )}
+
+      {/* Report Results */}
+      {reportData && (
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+          <div className="px-6 py-4 border-b border-gray-200">
+            <div className="flex justify-between items-center">
+              <h3 className="text-lg font-medium text-gray-900">{reportData.title}</h3>
+              <button
+                onClick={exportReport}
+                className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center space-x-2"
               >
-                <option value="week">This Week</option>
-                <option value="month">This Month</option>
-                <option value="quarter">This Quarter</option>
-                <option value="year">This Year</option>
-              </select>
-            </div>
-            <div className="flex items-center space-x-2">
-              <FunnelIcon className="h-5 w-5 text-gray-400" />
-              <button className="px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
-                Filter
+                <ArrowDownTrayIcon className="h-4 w-4" />
+                <span>Export CSV</span>
               </button>
             </div>
           </div>
-        </div>
-      </div>
 
-      {/* Report Types Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {reportTypes.map((type) => (
-          <div
-            key={type.id}
-            onClick={() => setSelectedReport(type.id)}
-            className={`bg-white rounded-xl shadow-sm border-2 p-6 cursor-pointer transition-all hover:shadow-md ${
-              selectedReport === type.id ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900">{type.name}</h3>
-                <p className="text-sm text-gray-600">View detailed analytics</p>
+          {/* Report Summary */}
+          {reportData.summary && (
+            <div className="px-6 py-4 bg-gray-50 border-b border-gray-200">
+              <h4 className="text-sm font-medium text-gray-700 mb-2">Summary</h4>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {Object.entries(reportData.summary).map(([key, value]) => (
+                  <div key={key} className="text-center">
+                    <div className="text-lg font-semibold text-gray-900">
+                      {formatSummaryValue(key, value)}
+                    </div>
+                    <div className="text-xs text-gray-600 capitalize">
+                      {key.replace(/([A-Z])/g, ' $1').trim()}
+                    </div>
+                  </div>
+                ))}
               </div>
-              <div className="text-2xl">{type.icon}</div>
             </div>
-          </div>
-        ))}
-      </div>
+          )}
 
-      {/* Charts Based on Selected Report */}
-      {selectedReport === 'academic' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Academic Performance by Grade</h3>
-            <div className="h-64">
-              <Bar data={academicData} options={chartOptions} />
-            </div>
-          </div>
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Subject-wise Performance</h3>
-            <div className="space-y-4">
-              {[
-                { subject: 'Mathematics', score: 85, students: 120 },
-                { subject: 'Science', score: 78, students: 115 },
-                { subject: 'English', score: 82, students: 125 },
-                { subject: 'History', score: 76, students: 98 }
-              ].map((item, index) => (
-                <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                  <div>
-                    <div className="font-medium text-gray-900">{item.subject}</div>
-                    <div className="text-sm text-gray-600">{item.students} students</div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-lg font-semibold text-blue-600">{item.score}%</div>
-                    <div className="text-sm text-gray-500">Avg Score</div>
-                  </div>
-                </div>
-              ))}
-            </div>
+          {/* Report Data */}
+          <div className="p-6">
+            {reportData.data && reportData.data.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      {Object.keys(reportData.data[0]).map((key) => (
+                        <th key={key} className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          {key.replace(/([A-Z])/g, ' $1').trim()}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {reportData.data.map((row, index) => (
+                      <tr key={index} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                        {Object.values(row).map((value, cellIndex) => (
+                          <td key={cellIndex} className="px-4 py-2 whitespace-nowrap text-sm text-gray-900">
+                            {typeof value === 'object' ? JSON.stringify(value) : String(value)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <p className="text-gray-500">No data available for this report</p>
+              </div>
+            )}
           </div>
         </div>
       )}
-
-      {selectedReport === 'attendance' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Overall Attendance</h3>
-            <div className="h-64">
-              <Doughnut data={attendanceData} options={chartOptions} />
-            </div>
-          </div>
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Class-wise Attendance</h3>
-            <div className="space-y-4">
-              {[
-                { class: 'Grade 9-A', present: 28, total: 30, percentage: 93 },
-                { class: 'Grade 9-B', present: 26, total: 28, percentage: 93 },
-                { class: 'Grade 10-A', present: 29, total: 32, percentage: 91 },
-                { class: 'Grade 10-B', present: 27, total: 29, percentage: 93 }
-              ].map((item, index) => (
-                <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                  <div>
-                    <div className="font-medium text-gray-900">{item.class}</div>
-                    <div className="text-sm text-gray-600">{item.present}/{item.total} present</div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-lg font-semibold text-green-600">{item.percentage}%</div>
-                    <div className="text-sm text-gray-500">Attendance</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {selectedReport === 'financial' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Fee Collection Trends</h3>
-            <div className="h-64">
-              <Line data={feeData} options={chartOptions} />
-            </div>
-          </div>
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Financial Summary</h3>
-            <div className="space-y-4">
-              {[
-                { category: 'Total Revenue', amount: '$278,000', change: '+12%', color: 'text-green-600' },
-                { category: 'Fee Collection', amount: '$245,000', change: '+8%', color: 'text-green-600' },
-                { category: 'Expenses', amount: '$156,000', change: '+5%', color: 'text-red-600' },
-                { category: 'Net Profit', amount: '$122,000', change: '+15%', color: 'text-green-600' }
-              ].map((item, index) => (
-                <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                  <div>
-                    <div className="font-medium text-gray-900">{item.category}</div>
-                    <div className={`text-sm ${item.color}`}>{item.change} from last month</div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-lg font-semibold text-gray-900">{item.amount}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Summary Statistics */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Total Reports</p>
-              <p className="text-2xl font-bold text-gray-900">24</p>
-            </div>
-            <div className="bg-blue-100 p-3 rounded-lg">
-              <DocumentArrowDownIcon className="h-6 w-6 text-blue-600" />
-            </div>
-          </div>
-        </div>
-        <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Generated Today</p>
-              <p className="text-2xl font-bold text-green-600">5</p>
-            </div>
-            <div className="bg-green-100 p-3 rounded-lg">
-              <span className="text-green-600 font-semibold">📊</span>
-            </div>
-          </div>
-        </div>
-        <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Scheduled</p>
-              <p className="text-2xl font-bold text-yellow-600">3</p>
-            </div>
-            <div className="bg-yellow-100 p-3 rounded-lg">
-              <span className="text-yellow-600 font-semibold">⏰</span>
-            </div>
-          </div>
-        </div>
-        <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Automated</p>
-              <p className="text-2xl font-bold text-purple-600">8</p>
-            </div>
-            <div className="bg-purple-100 p-3 rounded-lg">
-              <span className="text-purple-600 font-semibold">🤖</span>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
 };

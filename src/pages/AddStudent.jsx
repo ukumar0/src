@@ -1,23 +1,24 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
-  User,
-  Mail,
-  Phone,
-  MapPin,
-  Calendar,
-  BookOpen,
-  GraduationCap,
-  Upload,
-  Check,
-  Users,
-  Heart,
-  Bus,
-} from "lucide-react";
+  UserIcon,
+  EnvelopeIcon,
+  PhoneIcon,
+  MapPinIcon,
+  CalendarIcon,
+  BookOpenIcon,
+  AcademicCapIcon,
+  ArrowUpTrayIcon,
+  CheckIcon,
+  UsersIcon,
+  HeartIcon,
+  TruckIcon,
+} from "@heroicons/react/24/outline";
 import { useNavigate } from "react-router-dom";
 
 const CreateStudent = () => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
+    scholarNumber: "",
     firstName: "",
     middleName: "",
     lastName: "",
@@ -76,8 +77,29 @@ const CreateStudent = () => {
     remarks: "",
     createdBy: "",
   });
+  const [availableYears, setAvailableYears] = useState(["2025-2026"]);
+  const [availableClasses, setAvailableClasses] = useState([]);
+  const [availableSections, setAvailableSections] = useState([]);
 
   const [isSubmitted, setIsSubmitted] = useState(false);
+
+  useEffect(() => {
+    // load classes to drive dropdowns
+    (async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const res = await fetch("http://localhost:5000/api/classes", { headers: { Authorization: `Bearer ${token}` } });
+        if (res.ok) {
+          const data = await res.json();
+          const classes = data.classes || [];
+          setAvailableClasses([...new Set(classes.map(c => c.name))]);
+          setAvailableSections([...new Set(classes.map(c => c.section))]);
+          const years = [...new Set(classes.map(c => c.academicYear))];
+          if (years.length) setAvailableYears(years);
+        }
+      } catch (e) {}
+    })();
+  }, []);
 
   const handleInputChange = (e) => {
     const { name, value, type } = e.target;
@@ -112,11 +134,14 @@ const CreateStudent = () => {
     console.log("Student Data:", payload);
 
     try {
+      const token = localStorage.getItem("token");
+      
       const response = await fetch(
         "http://localhost:5000/api/student/create-student",
         {
           method: "POST",
           headers: {
+            "Authorization": `Bearer ${token}`,
             "Content-Type": "application/json",
           },
           body: JSON.stringify(payload),
@@ -131,7 +156,7 @@ const CreateStudent = () => {
       console.log("Response Data:", data);
       
       // Show success message with default password information
-      alert(`Student created successfully!\n\nEnrollment Number: ${data.student.enrollmentNo}\nDefault Password: ${data.defaultPassword}\n\nPlease share these credentials with the student.`);
+      alert(`Student created successfully!\n\nScholar Number: ${data.student.scholarNumber}\nDefault Password: ${data.defaultPassword}\n\nPlease share these credentials with the student.`);
       
       setIsSubmitted(true);
       navigate("/students");
@@ -151,7 +176,7 @@ const CreateStudent = () => {
         {/* Header */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full mb-4">
-            <GraduationCap className="w-8 h-8 text-white" />
+            <AcademicCapIcon className="w-8 h-8 text-white" />
           </div>
           <h1 className="text-4xl font-bold text-gray-900 mb-2">
             Create New Student
@@ -166,13 +191,26 @@ const CreateStudent = () => {
             <div className="space-y-8">
               <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-6">
                 <div className="flex items-center mb-6">
-                  <User className="w-5 h-5 text-blue-600 mr-2" />
+                  <UserIcon className="w-5 h-5 text-blue-600 mr-2" />
                   <h2 className="text-xl font-semibold text-gray-900">
                     Basic Information
                   </h2>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div>
+                    <label className={labelClasses}>Scholar Number *</label>
+                    <input
+                      type="text"
+                      name="scholarNumber"
+                      value={formData.scholarNumber}
+                      onChange={handleInputChange}
+                      className={inputClasses}
+                      placeholder="Enter scholar number"
+                      required
+                    />
+                  </div>
+
                   <div>
                     <label className={labelClasses}>First Name *</label>
                     <input
@@ -230,7 +268,7 @@ const CreateStudent = () => {
                   <div>
                     <label className={labelClasses}>Date of Birth *</label>
                     <div className="relative">
-                      <Calendar className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+                      <CalendarIcon className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
                       <input
                         type="date"
                         name="dob"
@@ -315,7 +353,7 @@ const CreateStudent = () => {
               {/* Academic Information Section */}
               <div className="bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl p-6">
                 <div className="flex items-center mb-6">
-                  <BookOpen className="w-5 h-5 text-purple-600 mr-2" />
+                  <BookOpenIcon className="w-5 h-5 text-purple-600 mr-2" />
                   <h2 className="text-xl font-semibold text-gray-900">
                     Academic Information
                   </h2>
@@ -324,15 +362,18 @@ const CreateStudent = () => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div>
                     <label className={labelClasses}>Class Name *</label>
-                    <input
-                      type="text"
+                    <select
                       name="className"
                       value={formData.className}
                       onChange={handleInputChange}
                       className={inputClasses}
-                      placeholder="10th Grade"
                       required
-                    />
+                    >
+                      <option value="">Select class</option>
+                      {availableClasses.map((cn) => (
+                        <option key={cn} value={cn}>{cn}</option>
+                      ))}
+                    </select>
                   </div>
 
                   <div>
@@ -345,25 +386,26 @@ const CreateStudent = () => {
                       required
                     >
                       <option value="">Select section</option>
-                      <option value="A">A</option>
-                      <option value="B">B</option>
-                      <option value="C">C</option>
-                      <option value="D">D</option>
-                      <option value="E">E</option>
+                      {availableSections.map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
                     </select>
                   </div>
 
                   <div>
                     <label className={labelClasses}>Academic Year *</label>
-                    <input
-                      type="text"
+                    <select
                       name="academicYear"
                       value={formData.academicYear}
                       onChange={handleInputChange}
                       className={inputClasses}
-                      placeholder="2024-2025"
                       required
-                    />
+                    >
+                      <option value="">Select academic year</option>
+                      {availableYears.map(y => (
+                        <option key={y} value={y}>{y}</option>
+                      ))}
+                    </select>
                   </div>
 
                   <div>
@@ -395,7 +437,7 @@ const CreateStudent = () => {
               {/* Contact Information Section */}
               <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl p-6">
                 <div className="flex items-center mb-6">
-                  <Phone className="w-5 h-5 text-green-600 mr-2" />
+                  <PhoneIcon className="w-5 h-5 text-green-600 mr-2" />
                   <h2 className="text-xl font-semibold text-gray-900">
                     Contact Information
                   </h2>
@@ -417,7 +459,7 @@ const CreateStudent = () => {
                   <div>
                     <label className={labelClasses}>Email Address</label>
                     <div className="relative">
-                      <Mail className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+                      <EnvelopeIcon className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
                       <input
                         type="email"
                         name="email"
@@ -432,7 +474,7 @@ const CreateStudent = () => {
 
                 <div className="border-t pt-6">
                   <div className="flex items-center mb-4">
-                    <MapPin className="w-5 h-5 text-green-600 mr-2" />
+                    <MapPinIcon className="w-5 h-5 text-green-600 mr-2" />
                     <h3 className="text-lg font-medium text-gray-900">
                       Address
                     </h3>
@@ -505,7 +547,7 @@ const CreateStudent = () => {
               {/* Parent/Guardian Information Section */}
               <div className="bg-gradient-to-r from-yellow-50 to-orange-50 rounded-xl p-6">
                 <div className="flex items-center mb-6">
-                  <Users className="w-5 h-5 text-yellow-600 mr-2" />
+                  <UsersIcon className="w-5 h-5 text-yellow-600 mr-2" />
                   <h2 className="text-xl font-semibold text-gray-900">
                     Parent/Guardian Information
                   </h2>
@@ -663,7 +705,7 @@ const CreateStudent = () => {
               {/* Transport Information Section */}
               <div className="bg-gradient-to-r from-cyan-50 to-blue-50 rounded-xl p-6">
                 <div className="flex items-center mb-6">
-                  <Bus className="w-5 h-5 text-cyan-600 mr-2" />
+                  <TruckIcon className="w-5 h-5 text-cyan-600 mr-2" />
                   <h2 className="text-xl font-semibold text-gray-900">
                     Transport Information
                   </h2>
@@ -714,7 +756,7 @@ const CreateStudent = () => {
               {/* Health & Administrative Section */}
               <div className="bg-gradient-to-r from-red-50 to-pink-50 rounded-xl p-6">
                 <div className="flex items-center mb-6">
-                  <Heart className="w-5 h-5 text-red-600 mr-2" />
+                  <HeartIcon className="w-5 h-5 text-red-600 mr-2" />
                   <h2 className="text-xl font-semibold text-gray-900">
                     Health & Administrative Information
                   </h2>
@@ -793,12 +835,12 @@ const CreateStudent = () => {
                 >
                   {isSubmitted ? (
                     <>
-                      <Check className="w-5 h-5" />
+                      <CheckIcon className="w-5 h-5" />
                       <span>Student Created Successfully!</span>
                     </>
                   ) : (
                     <>
-                      <Upload className="w-5 h-5" />
+                      <ArrowUpTrayIcon className="w-5 h-5" />
                       <span>Create Student</span>
                     </>
                   )}

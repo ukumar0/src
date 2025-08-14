@@ -23,9 +23,9 @@ export const AuthProvider = ({ children }) => {
     setLoading(false);
   }, []);
 
-  const login = async (enrollmentNo, password, role) => {
+  const login = async (identifier, password, role) => {
     setLoading(true);
-    if (!enrollmentNo || !password || !role) {
+    if (!identifier || !password || !role) {
       throw new Error("All fields are required");
     }
 
@@ -35,13 +35,18 @@ export const AuthProvider = ({ children }) => {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ enrollmentNo, password, role }),
+        body: JSON.stringify({ identifier, password, role }),
       });
       
       const data = await response.json();
       console.log(data, "data from login");
       
       if (response.ok) {
+        // Store token separately for security
+        if (data.token) {
+          localStorage.setItem("token", data.token);
+        }
+        
         // Normalize the user data structure
         const normalizedUser = {
           ...data,
@@ -65,7 +70,10 @@ export const AuthProvider = ({ children }) => {
 
   const logout = () => {
     setUser(null);
+    localStorage.removeItem("token");
     localStorage.removeItem("user");
+    // Redirect to login page
+    window.location.href = "/login";
   };
 
   const getUserRole = () => {

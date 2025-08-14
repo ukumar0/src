@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { X, Save, Check } from "lucide-react";
+import { XMarkIcon, CheckIcon } from "@heroicons/react/24/outline";
 import BasicInfoForm from "./forms/BasicInfoForm";
 import AcademicInfoForm from "./forms/AcademicInfoForm";
 import ContactInfoForm from "./forms/ContactInfoForm";
@@ -64,7 +64,7 @@ const StudentModal = ({
             onClick={onClose}
             className="p-2 hover:bg-gray-100 rounded-full transition-colors"
           >
-            <X size={24} />
+            <XMarkIcon className="h-6 w-6" />
           </button>
         </div>
 
@@ -133,7 +133,7 @@ const StudentModal = ({
                   >
                     {updateSuccess ? (
                       <>
-                        <Check className="w-5 h-5" />
+                        <CheckIcon className="w-5 h-5" />
                         <span>Student Updated Successfully!</span>
                       </>
                     ) : isUpdating ? (
@@ -143,7 +143,7 @@ const StudentModal = ({
                       </>
                     ) : (
                       <>
-                        <Save className="w-5 h-5" />
+                        <CheckIcon className="w-5 h-5" />
                         <span>Update Student</span>
                       </>
                     )}

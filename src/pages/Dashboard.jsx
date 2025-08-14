@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { API_BASE_URL } from '../utils/constants';
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ArcElement, PointElement, LineElement } from 'chart.js';
 import { Bar, Doughnut, Line } from 'react-chartjs-2';
 import { UsersIcon, UserGroupIcon, CurrencyDollarIcon, ClockIcon, AcademicCapIcon, ArrowTrendingUpIcon } from '@heroicons/react/24/outline';
@@ -6,58 +7,112 @@ import { UsersIcon, UserGroupIcon, CurrencyDollarIcon, ClockIcon, AcademicCapIco
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ArcElement, PointElement, LineElement);
 
 const Dashboard = () => {
-  const stats = [
-    { name: 'Total Students', value: '1,234', icon: UsersIcon, color: 'bg-blue-500', change: '+12%' },
-    { name: 'Total Staff', value: '89', icon: UserGroupIcon, color: 'bg-green-500', change: '+5%' },
-    { name: 'Revenue', value: '$45,231', icon: CurrencyDollarIcon, color: 'bg-yellow-500', change: '+23%' },
-    { name: 'Attendance', value: '94.2%', icon: ClockIcon, color: 'bg-purple-500', change: '+2%' },
-    { name: 'Classes', value: '24', icon: AcademicCapIcon, color: 'bg-pink-500', change: '+8%' },
-    { name: 'Performance', value: '87%', icon: ArrowTrendingUpIcon, color: 'bg-indigo-500', change: '+15%' }
-  ];
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [summary, setSummary] = useState(null);
 
-  const barData = {
-    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const token = localStorage.getItem('token');
+        if (!token) {
+          setError('Unauthorized. Please log in as admin.');
+          setLoading(false);
+          return;
+        }
+        const res = await fetch(`${API_BASE_URL}/api/admin/dashboard`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.status === 401) {
+          setError('Session expired or unauthorized. Please log in again as admin.');
+          setLoading(false);
+          return;
+        }
+        if (res.status === 403) {
+          setError('Forbidden. Admin access required.');
+          setLoading(false);
+          return;
+        }
+        if (!res.ok) {
+          throw new Error('Failed to load dashboard');
+        }
+        const data = await res.json();
+        setSummary(data);
+      } catch (e) {
+        setError(e.message || 'Failed to load');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  const stats = useMemo(() => {
+    const s = summary?.stats;
+    if (!s) return [];
+    const attendancePct = (() => {
+      const total = (s.attendanceToday?.present || 0) + (s.attendanceToday?.absent || 0) + (s.attendanceToday?.late || 0);
+      return total > 0 ? `${Math.round(((s.attendanceToday.present || 0) / total) * 100)}%` : '0%';
+    })();
+    return [
+      { name: 'Total Students', value: String(s.totalStudents || 0), icon: UsersIcon, color: 'bg-blue-500', change: '' },
+      { name: 'Total Staff', value: String(s.totalStaff || 0), icon: UserGroupIcon, color: 'bg-green-500', change: '' },
+      { name: 'Revenue (paid)', value: `₹${(s.revenue || 0).toLocaleString('en-IN')}`, icon: CurrencyDollarIcon, color: 'bg-yellow-500', change: '' },
+      { name: "Today's Attendance", value: attendancePct, icon: ClockIcon, color: 'bg-purple-500', change: '' },
+      { name: 'Classes', value: String(s.totalClasses || 0), icon: AcademicCapIcon, color: 'bg-pink-500', change: '' },
+      { name: 'Pending Fees', value: `₹${((summary?.stats?.pendingFees) || 0).toLocaleString('en-IN')}`, icon: ArrowTrendingUpIcon, color: 'bg-indigo-500', change: '' },
+    ];
+  }, [summary]);
+
+  const barData = useMemo(() => ({
+    labels: summary?.charts?.bar?.labels || [],
     datasets: [
       {
         label: 'Students',
-        data: [1200, 1190, 1250, 1220, 1280, 1234],
+        data: summary?.charts?.bar?.students || [],
         backgroundColor: 'rgba(59, 130, 246, 0.8)',
         borderColor: 'rgba(59, 130, 246, 1)',
         borderWidth: 1,
       },
       {
         label: 'Staff',
-        data: [85, 87, 88, 86, 89, 89],
+        data: summary?.charts?.bar?.staff || [],
         backgroundColor: 'rgba(34, 197, 94, 0.8)',
         borderColor: 'rgba(34, 197, 94, 1)',
         borderWidth: 1,
       }
     ]
-  };
+  }), [summary]);
 
-  const doughnutData = {
+  const doughnutData = useMemo(() => ({
     labels: ['Present', 'Absent', 'Late'],
     datasets: [
       {
-        data: [85, 10, 5],
+        data: [
+          summary?.charts?.doughnut?.present || 0,
+          summary?.charts?.doughnut?.absent || 0,
+          summary?.charts?.doughnut?.late || 0,
+        ],
         backgroundColor: ['#10b981', '#ef4444', '#f59e0b'],
         borderWidth: 2,
       }
     ]
-  };
+  }), [summary]);
 
-  const lineData = {
-    labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+  const lineData = useMemo(() => ({
+    labels: summary?.charts?.line?.weeks || ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
     datasets: [
       {
-        label: 'Performance',
-        data: [78, 82, 85, 87],
+        label: 'Attendance %',
+        data: summary?.charts?.line?.attendancePct || [],
         borderColor: 'rgb(99, 102, 241)',
         backgroundColor: 'rgba(99, 102, 241, 0.1)',
         tension: 0.4,
       }
     ]
-  };
+  }), [summary]);
 
   const chartOptions = {
     responsive: true,
@@ -69,11 +124,19 @@ const Dashboard = () => {
     },
   };
 
+  if (loading) {
+    return <div className="p-6">Loading dashboard...</div>;
+  }
+
+  if (error) {
+    return <div className="p-6 text-red-600">{error}</div>;
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-        <div className="text-sm text-gray-500">Last updated: {new Date().toLocaleDateString()}</div>
+         <div className="text-sm text-gray-500">Last updated: {new Date().toLocaleDateString()}</div>
       </div>
 
       {/* Stats Grid */}
@@ -128,13 +191,7 @@ const Dashboard = () => {
         </div>
         <div className="p-6">
           <div className="space-y-4">
-            {[
-              { action: 'New student enrolled', name: 'Sarah Johnson', time: '2 hours ago', type: 'student' },
-              { action: 'Fee payment received', name: 'Class 10-A', time: '4 hours ago', type: 'payment' },
-              { action: 'Teacher assignment updated', name: 'Mr. David Smith', time: '6 hours ago', type: 'staff' },
-              { action: 'Exam scheduled', name: 'Mathematics - Grade 9', time: '8 hours ago', type: 'exam' },
-              { action: 'Parent meeting scheduled', name: 'Emma Wilson', time: '1 day ago', type: 'meeting' }
-            ].map((activity, index) => (
+             {(summary?.recentActivity || []).map((activity, index) => (
               <div key={index} className="flex items-center space-x-4 p-3 hover:bg-gray-50 rounded-lg transition-colors">
                 <div className={`w-2 h-2 rounded-full ${
                   activity.type === 'student' ? 'bg-blue-500' :
@@ -144,9 +201,9 @@ const Dashboard = () => {
                 }`}></div>
                 <div className="flex-1">
                   <p className="text-sm font-medium text-gray-900">{activity.action}</p>
-                  <p className="text-sm text-gray-500">{activity.name}</p>
+                   <p className="text-sm text-gray-500">{activity.name}</p>
                 </div>
-                <div className="text-sm text-gray-400">{activity.time}</div>
+                 <div className="text-sm text-gray-400">{new Date(activity.time).toLocaleString()}</div>
               </div>
             ))}
           </div>

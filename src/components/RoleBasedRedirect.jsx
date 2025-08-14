@@ -6,17 +6,13 @@ const RoleBasedRedirect = () => {
   const { getUserRole } = useAuth();
   const userRole = getUserRole();
 
-  // Redirect users to appropriate default pages based on their role
+  // Redirect all authenticated users to dashboard (role-aware)
   switch (userRole) {
     case 'admin':
-      return <Navigate to="/dashboard" replace />;
     case 'student':
-      // Students are redirected to their profile page
-      return <Navigate to="/profile" replace />;
     case 'employee':
     case 'teacher':
-      // Teachers and employees are redirected to their profile page
-      return <Navigate to="/profile" replace />;
+      return <Navigate to="/dashboard" replace />;
     default:
       return <Navigate to="/login" replace />;
   }

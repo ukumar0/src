@@ -1,14 +1,13 @@
 import { useState } from "react";
 import {
-  User,
-  Mail,
-  Phone,
-  Calendar,
-  MapPin,
-  Briefcase,
-  Building,
-  UserCheck,
-} from "lucide-react";
+  UserIcon,
+  EnvelopeIcon,
+  PhoneIcon,
+  CalendarIcon,
+  MapPinIcon,
+  BriefcaseIcon,
+  CheckCircleIcon,
+} from "@heroicons/react/24/outline";
 
 export default function TeacherRegistrationForm() {
   const [formData, setFormData] = useState({
@@ -130,12 +129,15 @@ export default function TeacherRegistrationForm() {
     setSubmitMessage("");
     console.log("Form Data:", formData);
     try {
+      const token = localStorage.getItem("token");
+
       // Simulate API call - replace with actual API endpoint
       const response = await fetch(
         "http://localhost:5000/api/teachers/create-teacher",
         {
           method: "POST",
           headers: {
+            "Authorization": `Bearer ${token}`,
             "Content-Type": "application/json",
           },
           body: JSON.stringify(formData),
@@ -186,7 +188,7 @@ export default function TeacherRegistrationForm() {
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full mb-4 shadow-lg">
-            <User className="w-8 h-8 text-white" />
+            <UserIcon className="w-8 h-8 text-white" />
           </div>
           <h1 className="text-4xl font-bold text-gray-800 mb-2">
             Teacher Registration
@@ -199,7 +201,7 @@ export default function TeacherRegistrationForm() {
             {/* Personal Information Section */}
             <div className="border-b border-gray-200 pb-6">
               <h2 className="text-2xl font-semibold text-gray-800 mb-4 flex items-center">
-                <User className="w-6 h-6 mr-2 text-blue-600" />
+                <UserIcon className="w-6 h-6 mr-2 text-blue-600" />
                 Personal Information
               </h2>
 
@@ -250,7 +252,7 @@ export default function TeacherRegistrationForm() {
                     Date of Birth *
                   </label>
                   <div className="relative">
-                    <Calendar className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+                    <CalendarIcon className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
                     <input
                       type="date"
                       name="dob"
@@ -375,7 +377,7 @@ export default function TeacherRegistrationForm() {
             {/* Contact Information Section */}
             <div className="border-b border-gray-200 pb-6">
               <h2 className="text-2xl font-semibold text-gray-800 mb-4 flex items-center">
-                <Phone className="w-6 h-6 mr-2 text-green-600" />
+                <PhoneIcon className="w-6 h-6 mr-2 text-green-600" />
                 Contact Information
               </h2>
 
@@ -385,7 +387,7 @@ export default function TeacherRegistrationForm() {
                     Email Address *
                   </label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+                    <EnvelopeIcon className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
                     <input
                       type="email"
                       name="email"
@@ -407,7 +409,7 @@ export default function TeacherRegistrationForm() {
                     Contact Number *
                   </label>
                   <div className="relative">
-                    <Phone className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+                    <PhoneIcon className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
                     <input
                       type="tel"
                       name="contact"
@@ -431,7 +433,7 @@ export default function TeacherRegistrationForm() {
                     Alternate Contact
                   </label>
                   <div className="relative">
-                    <Phone className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+                    <PhoneIcon className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
                     <input
                       type="tel"
                       name="alternateContact"
@@ -457,7 +459,7 @@ export default function TeacherRegistrationForm() {
             {/* Professional Information Section */}
             <div className="pb-6">
               <h2 className="text-2xl font-semibold text-gray-800 mb-4 flex items-center">
-                <Briefcase className="w-6 h-6 mr-2 text-purple-600" />
+                <BriefcaseIcon className="w-6 h-6 mr-2 text-purple-600" />
                 Professional Information
               </h2>
 
@@ -467,7 +469,7 @@ export default function TeacherRegistrationForm() {
                     Designation *
                   </label>
                   <div className="relative">
-                    <UserCheck className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+                    <CheckCircleIcon className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
                     <input
                       type="text"
                       name="designation"
@@ -493,7 +495,7 @@ export default function TeacherRegistrationForm() {
                     Department *
                   </label>
                   <div className="relative">
-                    <Building className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+                    <MapPinIcon className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
                     <input
                       type="text"
                       name="department"
@@ -517,7 +519,7 @@ export default function TeacherRegistrationForm() {
                     Joining Date *
                   </label>
                   <div className="relative">
-                    <Calendar className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+                    <CalendarIcon className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
                     <input
                       type="date"
                       name="joiningDate"

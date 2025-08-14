@@ -1,5 +1,5 @@
 import React from "react";
-import { Edit3, Phone, Mail, MapPin, AlertCircle } from "lucide-react";
+import { PencilIcon, PhoneIcon, EnvelopeIcon, MapPinIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { formatDate } from "../../utils/studentUtils";
 import Badge from "../common/Badge";
 
@@ -102,15 +102,15 @@ const StudentTableRow = ({ student, index, onEdit }) => {
       {/* Contact */}
       <td className="px-6 py-4 whitespace-nowrap">
         <div className="flex items-center space-x-2 text-sm text-gray-900 mb-1">
-          <Phone size={14} className="text-blue-500" />
+          <PhoneIcon className="h-5 w-5 text-blue-500" />
           <span>{student.phone}</span>
         </div>
         <div className="flex items-center space-x-2 text-sm text-gray-500 mb-1">
-          <Mail size={14} className="text-blue-500" />
+          <EnvelopeIcon className="h-5 w-5 text-blue-500" />
           <span className="truncate max-w-32">{student.email}</span>
         </div>
         <div className="flex items-center space-x-2 text-xs text-gray-400">
-          <MapPin size={12} className="text-blue-500" />
+          <MapPinIcon className="h-5 w-5 text-blue-500" />
           <span>
             {student.address.city}, {student.address.state}
           </span>
@@ -150,7 +150,7 @@ const StudentTableRow = ({ student, index, onEdit }) => {
         {student.medicalConditions && student.medicalConditions.length > 0 && (
           <div className="mt-1">
             <Badge variant="warning" className="inline-flex items-center">
-              <AlertCircle size={12} className="mr-1" />
+              <ExclamationTriangleIcon className="h-4 w-4 mr-1 text-yellow-500" />
               {student.medicalConditions[0]}
             </Badge>
           </div>
@@ -163,7 +163,7 @@ const StudentTableRow = ({ student, index, onEdit }) => {
           onClick={() => onEdit(student)}
           className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg hover:from-blue-600 hover:to-indigo-700 transition-all duration-200 transform hover:scale-105 shadow-lg hover:shadow-xl"
         >
-          <Edit3 size={16} className="mr-2" />
+          <PencilIcon className="h-5 w-5 mr-2" />
           Edit
         </button>
       </td>

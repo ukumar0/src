@@ -125,7 +125,6 @@
 //             <div className="bg-green-100 p-3 rounded-lg">
 //               <span className="text-green-600 font-semibold">📚</span>
 //             </div>
-//           </div>
 //         </div>
 //         <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
 //           <div className="flex items-center justify-between">
@@ -136,7 +135,6 @@
 //             <div className="bg-purple-100 p-3 rounded-lg">
 //               <span className="text-purple-600 font-semibold">🏢</span>
 //             </div>
-//           </div>
 //         </div>
 //         <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
 //           <div className="flex items-center justify-between">
@@ -147,7 +145,6 @@
 //             <div className="bg-yellow-100 p-3 rounded-lg">
 //               <span className="text-yellow-600 font-semibold">✅</span>
 //             </div>
-//           </div>
 //         </div>
 //       </div>
 
@@ -279,30 +276,31 @@
 import { useEffect, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
+import { teacherService } from "../services/teacherService";
+import CSVUpload from "../components/common/CSVUpload";
+import { API_BASE_URL } from "../utils/constants";
 
 import {
-  AlertCircle,
-  BookOpen,
-  Briefcase,
-  Building,
-  Bus,
-  Calendar,
-  Check,
-  Edit3,
-  Heart,
-  Mail,
-  MapPin,
-  Phone,
+  ExclamationTriangleIcon,
+  BookOpenIcon,
+  BriefcaseIcon,
+  CalendarIcon,
+  CheckIcon,
+  PencilIcon,
+  HeartIcon,
+  EnvelopeIcon,
+  MapPinIcon,
+  PhoneIcon,
   PlusIcon,
-  Save,
-  Search,
-  User,
-  UserCheck,
-  Users,
-  X,
-} from "lucide-react";
+  MagnifyingGlassIcon,
+  UserIcon,
+  UsersIcon,
+  XMarkIcon,
+  ArrowDownTrayIcon,
+} from "@heroicons/react/24/outline";
 
 const Teachers = () => {
+  const navigate = useNavigate();
   const [teachers, setTeachers] = useState([]);
   const [filteredTeachers, setFilteredTeachers] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -312,7 +310,9 @@ const Teachers = () => {
   const [updateSuccess, setUpdateSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setError] = useState(null);
-  const navigate = useNavigate();
+  // CSV Upload state
+  const [showCSVUpload, setShowCSVUpload] = useState(false);
+  const [uploadedCredentials, setUploadedCredentials] = useState(null);
 
   const labelClasses = "block text-sm font-medium text-gray-700 mb-2";
   const inputClasses =
@@ -343,14 +343,52 @@ const Teachers = () => {
 
   const getAllTeachers = async () => {
     try {
-      const res = await fetch(
-        "http://localhost:5000/api/teachers/getallteacher"
-      );
-      const data = await res.json();
+      const data = await teacherService.getAllTeachers();
       setTeachers(data.teachers || []);
       setFilteredTeachers(data.teachers || []);
     } catch (err) {
       console.error("Error fetching teachers:", err);
+    }
+  };
+
+  // CSV Upload handler
+  const handleCSVUpload = async (formData, file) => {
+    try {
+      const token = localStorage.getItem('token') || localStorage.getItem('authToken');
+      const response = await fetch(`${API_BASE_URL}/api/teachers/bulk-upload`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        body: formData,
+      });
+
+      if (!response.ok) {
+        let errorMessage = 'Upload failed';
+        try {
+          const errorData = await response.json();
+          if (errorData?.message) errorMessage = errorData.message;
+        } catch (e) {
+          const text = await response.text().catch(() => '');
+          if (text) errorMessage = text;
+        }
+        throw new Error(errorMessage);
+      }
+
+      const result = await response.json().catch(async () => {
+        const text = await response.text().catch(() => '');
+        return text ? { message: text } : {};
+      });
+      console.log('Upload result:', result);
+      
+      // Store credentials for export if provided
+      if (result.credentials && result.credentials.length > 0) {
+        setUploadedCredentials(result.credentials);
+      }
+      
+      // Refresh the teachers list after successful upload
+      await getAllTeachers();
+    } catch (error) {
+      console.error('CSV upload error:', error);
+      throw error;
     }
   };
 
@@ -423,16 +461,7 @@ const Teachers = () => {
     if (!selectedTeacher) return;
     setIsUpdating(true);
     try {
-      const res = await fetch(
-        `http://localhost:5000/api/teachers/update-teacher/${selectedTeacher.enrollmentNo}`,
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formData),
-        }
-      );
-
-      if (!res.ok) throw new Error("Update failed");
+      await teacherService.updateTeacher(selectedTeacher.enrollmentNo, formData);
 
       setUpdateSuccess(true);
       setTimeout(() => {
@@ -475,12 +504,12 @@ const Teachers = () => {
       <div className="flex items-center justify-center min-h-screen bg-gray-50">
         <div className="bg-red-50 border border-red-200 rounded-lg p-6 max-w-md">
           <div className="flex items-center space-x-2 text-red-600 mb-2">
-            <AlertCircle size={20} />
-            <h3 className="font-semibold">Error Loading Students</h3>
+            <ExclamationTriangleIcon className="h-5 w-5" />
+            <h3 className="font-semibold">Error Loading Teachers</h3>
           </div>
-          <p className="text-red-700">{error}</p>
+          <p className="text-red-700">{errors}</p>
           <button
-            onClick={getAllStudents}
+            onClick={getAllTeachers}
             className="mt-4 px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition-colors"
           >
             Try Again
@@ -498,7 +527,7 @@ const Teachers = () => {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-2">
-                <Edit3 className="text-blue-600" size={32} />
+                <PencilIcon className="text-blue-600 h-8 w-8" />
                 Employee Management
               </h1>
               <p className="text-gray-600 mt-2">
@@ -534,7 +563,7 @@ const Teachers = () => {
         {/* Search Bar */}
         <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
           <div className="relative">
-            <Search className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+            <MagnifyingGlassIcon className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
             <input
               type="text"
               placeholder="Search Teachers by name, roll number, enrollment number, class, section, email, or phone..."
@@ -543,6 +572,32 @@ const Teachers = () => {
               className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
             />
           </div>
+        </div>
+
+        {/* CSV Upload Section */}
+        <div className="mb-6">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-xl font-semibold text-gray-900">Bulk Import Teachers</h2>
+            <button
+              onClick={() => setShowCSVUpload(!showCSVUpload)}
+              className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center space-x-2"
+            >
+              {showCSVUpload ? 'Hide Upload' : 'Show Upload'}
+            </button>
+          </div>
+          
+          {showCSVUpload && (
+            <CSVUpload
+              onUpload={handleCSVUpload}
+              title="Upload Teacher Data"
+              description="Upload a CSV file to import multiple teachers at once"
+              entityType="teachers"
+              acceptedFileTypes=".csv,.xlsx,.xls"
+              maxFileSize={10}
+              showCredentialExport={true}
+              credentialData={uploadedCredentials}
+            />
+          )}
         </div>
 
         {/* Table Container */}
@@ -604,11 +659,11 @@ const Teachers = () => {
                     {/* Contact Info */}
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
                       <div className="mb-1 flex items-center space-x-2">
-                        <Phone size={14} className="text-blue-500" />
+                        <PhoneIcon className="h-4 w-4 text-blue-500" />
                         <span>{teacher.contact}</span>
                       </div>
                       <div className="flex items-center space-x-2 text-sm text-gray-500">
-                        <Mail size={14} className="text-blue-500" />
+                        <EnvelopeIcon className="h-4 w-4 text-blue-500" />
                         <span className="truncate max-w-32">
                           {teacher.email}
                         </span>
@@ -665,7 +720,7 @@ const Teachers = () => {
                         onClick={() => handleEdit(teacher)}
                         className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg hover:from-blue-600 hover:to-indigo-700 transition-all duration-200 transform hover:scale-105 shadow-lg hover:shadow-xl"
                       >
-                        <Edit3 size={16} className="mr-2" />
+                        <PencilIcon className="h-4 w-4 mr-2" />
                         Edit
                       </button>
                     </td>
@@ -701,7 +756,7 @@ const Teachers = () => {
                 onClick={closeModal}
                 className="p-2 hover:bg-gray-100 rounded-full transition-colors"
               >
-                <X size={24} />
+                <XMarkIcon className="h-6 w-6" />
               </button>
             </div>
 
@@ -710,7 +765,7 @@ const Teachers = () => {
               {/* Basic Info */}
               <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-6">
                 <h3 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
-                  <User className="w-5 h-5 mr-2 text-blue-600" />
+                  <UserIcon className="w-5 h-5 mr-2 text-blue-600" />
                   Basic Information
                 </h3>
 
@@ -756,7 +811,7 @@ const Teachers = () => {
               {/* Contact Info */}
               <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl p-6">
                 <h3 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
-                  <Phone className="w-5 h-5 mr-2 text-green-600" />
+                  <PhoneIcon className="w-5 h-5 mr-2 text-green-600" />
                   Contact Information
                 </h3>
 
@@ -798,7 +853,7 @@ const Teachers = () => {
                 {/* Address */}
                 <div className="mt-6 border-t pt-6">
                   <h4 className="text-lg font-medium text-gray-900 mb-4 flex items-center">
-                    <MapPin className="w-5 h-5 mr-2 text-green-600" />
+                    <MapPinIcon className="w-5 h-5 mr-2 text-green-600" />
                     Address
                   </h4>
 
@@ -824,7 +879,7 @@ const Teachers = () => {
               {/* Professional Info */}
               <div className="bg-gradient-to-r from-purple-50 to-indigo-50 rounded-xl p-6">
                 <h2 className="text-2xl font-semibold text-gray-800 mb-4 flex items-center">
-                  <Briefcase className="w-6 h-6 mr-2 text-purple-600" />
+                  <BriefcaseIcon className="w-6 h-6 mr-2 text-purple-600" />
                   Professional Information
                 </h2>
 
@@ -908,7 +963,7 @@ const Teachers = () => {
                 >
                   {updateSuccess ? (
                     <>
-                      <Check className="w-5 h-5" />
+                      <CheckIcon className="w-5 h-5" />
                       <span>Teacher Updated!</span>
                     </>
                   ) : isUpdating ? (
@@ -918,7 +973,7 @@ const Teachers = () => {
                     </>
                   ) : (
                     <>
-                      <Save className="w-5 h-5" />
+                      <ArrowDownTrayIcon className="w-5 h-5" />
                       <span>Update Teacher</span>
                     </>
                   )}

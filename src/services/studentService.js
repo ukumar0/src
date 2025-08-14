@@ -1,20 +1,10 @@
+import apiService from "./apiService";
 import { API_ENDPOINTS } from "../utils/constants";
 
 export const studentService = {
   async getAllStudents() {
     try {
-      const response = await fetch(API_ENDPOINTS.GET_ALL_STUDENTS, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error("Network request was not OK");
-      }
-
-      const data = await response.json();
+      const data = await apiService.get(API_ENDPOINTS.GET_ALL_STUDENTS);
       return data.students;
     } catch (error) {
       console.error("Error fetching all students:", error);
@@ -26,22 +16,19 @@ export const studentService = {
 
   async updateStudent(enrollmentNo, updateData) {
     try {
-      const response = await fetch(API_ENDPOINTS.UPDATE_STUDENT(enrollmentNo), {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(updateData),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to update student");
-      }
-
-      return await response.json();
+      return await apiService.put(API_ENDPOINTS.UPDATE_STUDENT(enrollmentNo), updateData);
     } catch (error) {
       console.error("Error updating student:", error);
       throw new Error("Failed to update student. Please try again.");
+    }
+  },
+
+  async getStudentProfile() {
+    try {
+      return await apiService.get(API_ENDPOINTS.STUDENT_PROFILE);
+    } catch (error) {
+      console.error("Error fetching student profile:", error);
+      throw new Error("Failed to load student profile. Please try again.");
     }
   },
 };

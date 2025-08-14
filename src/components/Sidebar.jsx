@@ -22,7 +22,7 @@ const allNavigation = [
     name: "Dashboard",
     href: "/dashboard",
     icon: HomeIcon,
-    roles: ["admin"],
+    roles: ["admin", "student", "employee", "teacher"],
   },
   {
     name: "My Profile",
@@ -79,16 +79,16 @@ const allNavigation = [
     roles: ["student"],
   },
   {
-    name: "Attendance",
+    name: "Attendance Management",
     href: "/attendance",
     icon: ClockIcon,
-    roles: ["admin"],
+    roles: ["admin", "teacher"],
   },
   {
     name: "My Attendance",
-    href: "/attendance",
+    href: "/my-attendance",
     icon: ClockIcon,
-    roles: ["student", "employee", "teacher"],
+    roles: ["student"],
   },
   {
     name: "Timetable",

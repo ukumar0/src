@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { Edit3, PlusIcon } from "lucide-react";
+import { PencilIcon, PlusIcon } from "@heroicons/react/24/outline";
 
 const StudentHeader = ({ totalStudents, filteredStudents }) => {
   const navigate = useNavigate();
@@ -10,7 +10,7 @@ const StudentHeader = ({ totalStudents, filteredStudents }) => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-2">
-            <Edit3 className="text-blue-600" size={32} />
+            <PencilIcon className="text-blue-600" size={32} />
             Students Management
           </h1>
           <p className="text-gray-600 mt-2">

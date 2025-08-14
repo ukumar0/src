@@ -1,5 +1,5 @@
 import React from "react";
-import { User, Calendar } from "lucide-react";
+import { UserIcon, CalendarIcon } from "@heroicons/react/24/outline";
 import {
   FORM_STYLES,
   GENDER_OPTIONS,
@@ -12,7 +12,7 @@ const BasicInfoForm = ({ formData, handleInputChange }) => {
   return (
     <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-6">
       <div className="flex items-center mb-6">
-        <User className="w-5 h-5 text-blue-600 mr-2" />
+        <UserIcon className="w-5 h-5 text-blue-600 mr-2" />
         <h2 className="text-xl font-semibold text-gray-900">
           Basic Information
         </h2>
@@ -78,7 +78,7 @@ const BasicInfoForm = ({ formData, handleInputChange }) => {
         <div>
           <label className={labelClasses}>Date of Birth *</label>
           <div className="relative">
-            <Calendar className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+            <CalendarIcon className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
             <input
               type="date"
               name="dob"

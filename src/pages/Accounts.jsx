@@ -1,58 +1,62 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { PlusIcon, MinusIcon, EyeIcon, CurrencyDollarIcon, ArrowTrendingUpIcon, ArrowTrendingDownIcon } from '@heroicons/react/24/outline';
 
 const Accounts = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [transactionType, setTransactionType] = useState('income');
   const [selectedPeriod, setSelectedPeriod] = useState('month');
+  const [transactions, setTransactions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  const transactions = [
-    {
-      id: 1,
-      date: '2024-01-15',
-      type: 'income',
-      category: 'Fee Collection',
-      description: 'Monthly fee collection - Grade 10',
-      amount: 15000,
-      reference: 'FEE-2024-001'
-    },
-    {
-      id: 2,
-      date: '2024-01-14',
-      type: 'expense',
-      category: 'Salary',
-      description: 'Teacher salary payment',
-      amount: 8500,
-      reference: 'SAL-2024-001'
-    },
-    {
-      id: 3,
-      date: '2024-01-13',
-      type: 'income',
-      category: 'Admission Fee',
-      description: 'New student admission fee',
-      amount: 2000,
-      reference: 'ADM-2024-003'
-    },
-    {
-      id: 4,
-      date: '2024-01-12',
-      type: 'expense',
-      category: 'Utilities',
-      description: 'Electricity bill payment',
-      amount: 1200,
-      reference: 'UTL-2024-001'
-    },
-    {
-      id: 5,
-      date: '2024-01-11',
-      type: 'expense',
-      category: 'Maintenance',
-      description: 'Classroom maintenance',
-      amount: 800,
-      reference: 'MNT-2024-001'
+  // Fetch transactions on component mount
+  useEffect(() => {
+    fetchTransactions();
+  }, []);
+
+  const fetchTransactions = async () => {
+    try {
+      setLoading(true);
+      // TODO: Implement API calls for transactions
+      // const data = await transactionService.getAllTransactions();
+      // setTransactions(data.transactions || data || []);
+      setTransactions([]); // Placeholder until API is implemented
+      setError(null);
+    } catch (err) {
+      setError('Failed to fetch transactions');
+      console.error('Error fetching transactions:', err);
+    } finally {
+      setLoading(false);
     }
-  ];
+  };
+
+  const handleAddTransaction = async (transactionData) => {
+    try {
+      // TODO: Implement API call to add transaction
+      // await transactionService.addTransaction(transactionData);
+      console.log('Adding transaction:', transactionData);
+      fetchTransactions(); // Refresh the list
+      setShowAddModal(false);
+    } catch (err) {
+      console.error('Error adding transaction:', err);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <div className="text-lg">Loading transactions...</div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <div className="text-red-600 text-lg">{error}</div>
+      </div>
+    );
+  }
 
   const incomeCategories = ['Fee Collection', 'Admission Fee', 'Donation', 'Grant', 'Other Income'];
   const expenseCategories = ['Salary', 'Utilities', 'Maintenance', 'Supplies', 'Transport', 'Other Expenses'];
@@ -61,60 +65,18 @@ const Accounts = () => {
   const totalExpenses = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
   const netProfit = totalIncome - totalExpenses;
 
-  const incomeByCategory = incomeCategories.map(category => ({
-    category,
-    amount: transactions.filter(t => t.type === 'income' && t.category === category).reduce((sum, t) => sum + t.amount, 0)
-  })).filter(item => item.amount > 0);
-
-  const expenseByCategory = expenseCategories.map(category => ({
-    category,
-    amount: transactions.filter(t => t.type === 'expense' && t.category === category).reduce((sum, t) => sum + t.amount, 0)
-  })).filter(item => item.amount > 0);
-
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-gray-900">Accounts Management</h1>
-        <div className="flex space-x-2">
-          <button
-            onClick={() => {
-              setTransactionType('income');
-              setShowAddModal(true);
-            }}
-            className="bg-green-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 hover:bg-green-700 transition-colors"
-          >
-            <PlusIcon className="h-5 w-5" />
-            <span>Add Income</span>
-          </button>
-          <button
-            onClick={() => {
-              setTransactionType('expense');
-              setShowAddModal(true);
-            }}
-            className="bg-red-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 hover:bg-red-700 transition-colors"
-          >
-            <MinusIcon className="h-5 w-5" />
-            <span>Add Expense</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Period Selector */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-        <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-gray-900">Financial Overview</h3>
-          <select
-            value={selectedPeriod}
-            onChange={(e) => setSelectedPeriod(e.target.value)}
-            className="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-          >
-            <option value="week">This Week</option>
-            <option value="month">This Month</option>
-            <option value="quarter">This Quarter</option>
-            <option value="year">This Year</option>
-          </select>
-        </div>
+        <h1 className="text-2xl font-bold text-gray-900">Financial Accounts</h1>
+        <button
+          onClick={() => setShowAddModal(true)}
+          className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 hover:bg-blue-700 transition-colors"
+        >
+          <PlusIcon className="h-5 w-5" />
+          <span>Add Transaction</span>
+        </button>
       </div>
 
       {/* Financial Summary */}
@@ -123,7 +85,7 @@ const Accounts = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Total Income</p>
-              <p className="text-2xl font-bold text-green-600">${totalIncome.toLocaleString()}</p>
+              <p className="text-2xl font-bold text-green-600">₹{totalIncome.toLocaleString()}</p>
             </div>
             <div className="bg-green-100 p-3 rounded-lg">
               <ArrowTrendingUpIcon className="h-6 w-6 text-green-600" />
@@ -134,7 +96,7 @@ const Accounts = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Total Expenses</p>
-              <p className="text-2xl font-bold text-red-600">${totalExpenses.toLocaleString()}</p>
+              <p className="text-2xl font-bold text-red-600">₹{totalExpenses.toLocaleString()}</p>
             </div>
             <div className="bg-red-100 p-3 rounded-lg">
               <ArrowTrendingDownIcon className="h-6 w-6 text-red-600" />
@@ -146,117 +108,106 @@ const Accounts = () => {
             <div>
               <p className="text-sm font-medium text-gray-600">Net Profit</p>
               <p className={`text-2xl font-bold ${netProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                ${netProfit.toLocaleString()}
+                ₹{netProfit.toLocaleString()}
               </p>
             </div>
-            <div className="bg-blue-100 p-3 rounded-lg">
-              <CurrencyDollarIcon className="h-6 w-6 text-blue-600" />
+            <div className={`p-3 rounded-lg ${netProfit >= 0 ? 'bg-green-100' : 'bg-red-100'}`}>
+              <CurrencyDollarIcon className={`h-6 w-6 ${netProfit >= 0 ? 'text-green-600' : 'text-red-600'}`} />
             </div>
           </div>
         </div>
         <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-gray-600">Transactions</p>
+              <p className="text-sm font-medium text-gray-600">Total Transactions</p>
               <p className="text-2xl font-bold text-gray-900">{transactions.length}</p>
             </div>
-            <div className="bg-purple-100 p-3 rounded-lg">
-              <span className="text-purple-600 font-semibold">📊</span>
+            <div className="bg-blue-100 p-3 rounded-lg">
+              <CurrencyDollarIcon className="h-6 w-6 text-blue-600" />
             </div>
           </div>
         </div>
       </div>
 
-      {/* Income and Expense Breakdown */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Income Breakdown */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Income by Category</h3>
-          <div className="space-y-3">
-            {incomeByCategory.map((item, index) => (
-              <div key={index} className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
-                <div>
-                  <div className="font-medium text-gray-900">{item.category}</div>
-                  <div className="text-sm text-gray-600">
-                    {((item.amount / totalIncome) * 100).toFixed(1)}% of total income
-                  </div>
-                </div>
-                <div className="text-right">
-                  <div className="text-lg font-semibold text-green-600">${item.amount.toLocaleString()}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Expense Breakdown */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Expenses by Category</h3>
-          <div className="space-y-3">
-            {expenseByCategory.map((item, index) => (
-              <div key={index} className="flex items-center justify-between p-3 bg-red-50 rounded-lg">
-                <div>
-                  <div className="font-medium text-gray-900">{item.category}</div>
-                  <div className="text-sm text-gray-600">
-                    {((item.amount / totalExpenses) * 100).toFixed(1)}% of total expenses
-                  </div>
-                </div>
-                <div className="text-right">
-                  <div className="text-lg font-semibold text-red-600">${item.amount.toLocaleString()}</div>
-                </div>
-              </div>
-            ))}
-          </div>
+      {/* Period Filter */}
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-medium text-gray-900">Transaction History</h3>
+          <select
+            value={selectedPeriod}
+            onChange={(e) => setSelectedPeriod(e.target.value)}
+            className="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          >
+            <option value="week">This Week</option>
+            <option value="month">This Month</option>
+            <option value="quarter">This Quarter</option>
+            <option value="year">This Year</option>
+            <option value="all">All Time</option>
+          </select>
         </div>
       </div>
 
-      {/* Recent Transactions */}
+      {/* Transactions Table */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-900">Recent Transactions</h3>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reference</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {transactions.map((transaction) => (
-                <tr key={transaction.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{transaction.date}</td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                      transaction.type === 'income' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                    }`}>
-                      {transaction.type === 'income' ? 'Income' : 'Expense'}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{transaction.category}</td>
-                  <td className="px-6 py-4 text-sm text-gray-900">{transaction.description}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <span className={transaction.type === 'income' ? 'text-green-600' : 'text-red-600'}>
-                      ${transaction.amount.toLocaleString()}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{transaction.reference}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <button className="text-blue-600 hover:text-blue-900">
-                      <EyeIcon className="h-5 w-5" />
-                    </button>
-                  </td>
+        {transactions.length === 0 ? (
+          <div className="p-12 text-center">
+            <CurrencyDollarIcon className="mx-auto h-16 w-16 text-gray-400 mb-6" />
+            <h3 className="text-xl font-medium text-gray-900 mb-2">
+              No transactions found
+            </h3>
+            <p className="text-gray-600">
+              Get started by adding your first transaction
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reference</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {transactions.map((transaction) => (
+                  <tr key={transaction._id || transaction.id} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{transaction.date}</td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                        transaction.type === 'income' 
+                          ? 'bg-green-100 text-green-800' 
+                          : 'bg-red-100 text-red-800'
+                      }`}>
+                        {transaction.type === 'income' ? (
+                          <PlusIcon className="h-3 w-3 mr-1" />
+                        ) : (
+                          <MinusIcon className="h-3 w-3 mr-1" />
+                        )}
+                        {transaction.type?.charAt(0).toUpperCase() + transaction.type?.slice(1) || 'Unknown'}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{transaction.category}</td>
+                    <td className="px-6 py-4 text-sm text-gray-900 max-w-xs truncate">{transaction.description}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                      ₹{transaction.amount?.toLocaleString() || 0}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{transaction.reference}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <button className="text-blue-600 hover:text-blue-900">
+                        <EyeIcon className="h-5 w-5" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Add Transaction Modal */}
@@ -266,29 +217,53 @@ const Accounts = () => {
             <div className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" onClick={() => setShowAddModal(false)}></div>
             <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
               <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-                <h3 className="text-lg font-medium text-gray-900 mb-4">
-                  Add {transactionType === 'income' ? 'Income' : 'Expense'}
-                </h3>
+                <h3 className="text-lg font-medium text-gray-900 mb-4">Add New Transaction</h3>
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
-                    <input type="date" className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Transaction Type</label>
+                    <div className="flex space-x-2">
+                      <button
+                        onClick={() => setTransactionType('income')}
+                        className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                          transactionType === 'income'
+                            ? 'bg-green-600 text-white'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                      >
+                        Income
+                      </button>
+                      <button
+                        onClick={() => setTransactionType('expense')}
+                        className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                          transactionType === 'expense'
+                            ? 'bg-red-600 text-white'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                      >
+                        Expense
+                      </button>
+                    </div>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
                     <select className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                      <option>Select Category</option>
                       {(transactionType === 'income' ? incomeCategories : expenseCategories).map(category => (
                         <option key={category} value={category}>{category}</option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                    <input type="text" className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
-                  </div>
-                  <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Amount</label>
                     <input type="number" className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                    <input type="date" className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    <textarea className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" rows={3} />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Reference</label>
@@ -299,13 +274,9 @@ const Accounts = () => {
               <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
                 <button
                   onClick={() => setShowAddModal(false)}
-                  className={`w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 text-base font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 sm:ml-3 sm:w-auto sm:text-sm ${
-                    transactionType === 'income'
-                      ? 'bg-green-600 hover:bg-green-700 focus:ring-green-500'
-                      : 'bg-red-600 hover:bg-red-700 focus:ring-red-500'
-                  }`}
+                  className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm"
                 >
-                  Add {transactionType === 'income' ? 'Income' : 'Expense'}
+                  Add Transaction
                 </button>
                 <button
                   onClick={() => setShowAddModal(false)}

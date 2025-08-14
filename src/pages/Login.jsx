@@ -8,7 +8,7 @@ import {
 } from "@heroicons/react/24/outline";
 
 const Login = () => {
-  const [enrollno, setenrollno] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("admin");
   const [showPassword, setShowPassword] = useState(false);
@@ -23,7 +23,7 @@ const Login = () => {
     // Redirect based on user role
     switch (userRole) {
       case 'admin':
-        return <Navigate to="/dashboard" />;
+        return <Navigate to="/students" />;
       case 'student':
         // Students are redirected to their profile page
         return <Navigate to="/profile" />;
@@ -32,7 +32,7 @@ const Login = () => {
         // Teachers and employees are redirected to their profile page
         return <Navigate to="/profile" />;
       default:
-        return <Navigate to="/dashboard" />;
+        return <Navigate to="/students" />;
     }
   }
 
@@ -42,7 +42,7 @@ const Login = () => {
     setError("");
 
     try {
-      const success = await login(enrollno, password, role);
+      const success = await login(identifier, password, role);
       if (!success) {
         setError("Invalid credentials. Please try again.");
       }
@@ -109,18 +109,18 @@ const Login = () => {
 
             <div>
               <label
-                htmlFor="enrollmentNo"
+                htmlFor="identifier"
                 className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
               >
-                Enrollment Number
+                Scholar Number
               </label>
               <input
-                id="enrollno"
+                id="identifier"
                 type="text"
-                value={enrollno}
-                onChange={(e) => setenrollno(e.target.value)}
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
-                placeholder="Enter your enrollno"
+                placeholder="Enter scholar number"
                 required
               />
             </div>

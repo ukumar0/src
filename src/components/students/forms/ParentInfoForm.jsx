@@ -1,5 +1,5 @@
 import React from "react";
-import { Users } from "lucide-react";
+import { UsersIcon } from "@heroicons/react/24/outline";
 import { FORM_STYLES } from "../../../utils/constants";
 
 const ParentInfoForm = ({ formData, handleInputChange }) => {
@@ -8,7 +8,7 @@ const ParentInfoForm = ({ formData, handleInputChange }) => {
   return (
     <div className="bg-gradient-to-r from-yellow-50 to-orange-50 rounded-xl p-6">
       <div className="flex items-center mb-6">
-        <Users className="w-5 h-5 text-yellow-600 mr-2" />
+        <UsersIcon className="w-5 h-5 text-yellow-600 mr-2" />
         <h2 className="text-xl font-semibold text-gray-900">
           Parent/Guardian Information
         </h2>

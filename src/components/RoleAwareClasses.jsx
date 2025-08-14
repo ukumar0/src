@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { classService } from '../services/classService';
 import Classes from '../pages/Classes';
-import { getStudentClass, getTeacherClasses } from '../services/classService';
 import { AcademicCapIcon, UserIcon, BookOpenIcon, ClockIcon } from '@heroicons/react/24/outline';
 
 const RoleAwareClasses = () => {
@@ -20,13 +20,13 @@ const RoleAwareClasses = () => {
         if (userRole === 'student') {
           const studentId = user?.userData?._id || user?.student?._id;
           if (studentId) {
-            const response = await getStudentClass(studentId);
+            const response = await classService.getStudentClass(studentId);
             data = response.class ? [response.class] : [];
           }
         } else if (userRole === 'teacher' || userRole === 'employee') {
           const teacherId = user?.userData?._id || user?.teacher?._id;
           if (teacherId) {
-            const response = await getTeacherClasses(teacherId);
+            const response = await classService.getTeacherClasses(teacherId);
             data = response.classes || [];
           }
         }

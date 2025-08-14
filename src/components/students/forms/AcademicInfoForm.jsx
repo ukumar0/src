@@ -1,5 +1,5 @@
 import React from "react";
-import { BookOpen } from "lucide-react";
+import { BookOpenIcon } from "@heroicons/react/24/outline";
 import { FORM_STYLES, SECTION_OPTIONS } from "../../../utils/constants";
 
 const AcademicInfoForm = ({ formData, handleInputChange }) => {
@@ -8,7 +8,7 @@ const AcademicInfoForm = ({ formData, handleInputChange }) => {
   return (
     <div className="bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl p-6">
       <div className="flex items-center mb-6">
-        <BookOpen className="w-5 h-5 text-purple-600 mr-2" />
+        <BookOpenIcon className="w-5 h-5 text-purple-600 mr-2" />
         <h2 className="text-xl font-semibold text-gray-900">
           Academic Information
         </h2>

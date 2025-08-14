@@ -1,5 +1,5 @@
 import React from "react";
-import { Phone, Mail, MapPin } from "lucide-react";
+import { PhoneIcon, EnvelopeIcon, MapPinIcon } from "@heroicons/react/24/outline";
 import { FORM_STYLES } from "../../../utils/constants";
 
 const ContactInfoForm = ({ formData, handleInputChange }) => {
@@ -8,7 +8,7 @@ const ContactInfoForm = ({ formData, handleInputChange }) => {
   return (
     <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl p-6">
       <div className="flex items-center mb-6">
-        <Phone className="w-5 h-5 text-green-600 mr-2" />
+        <PhoneIcon className="w-5 h-5 text-green-600 mr-2" />
         <h2 className="text-xl font-semibold text-gray-900">
           Contact Information
         </h2>
@@ -30,7 +30,7 @@ const ContactInfoForm = ({ formData, handleInputChange }) => {
         <div>
           <label className={labelClasses}>Email Address</label>
           <div className="relative">
-            <Mail className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+            <EnvelopeIcon className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
             <input
               type="email"
               name="email"
@@ -45,7 +45,7 @@ const ContactInfoForm = ({ formData, handleInputChange }) => {
 
       <div className="border-t pt-6">
         <div className="flex items-center mb-4">
-          <MapPin className="w-5 h-5 text-green-600 mr-2" />
+          <MapPinIcon className="w-5 h-5 text-green-600 mr-2" />
           <h3 className="text-lg font-medium text-gray-900">Address</h3>
         </div>
 
